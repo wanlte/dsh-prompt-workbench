@@ -11,28 +11,19 @@ window.__ModuleLoader__.load({
   id: 'dsh-prompt-workbench',
   factory: (require) => {
     const React = require('react')
-    let ReactDOM = null
-    try {
-      ReactDOM = require('react-dom')
-    } catch {
-      ReactDOM = null
-    }
-    const createPortal = ReactDOM && typeof ReactDOM.createPortal === 'function' ? ReactDOM.createPortal : null
-    const useIsoLayoutEffect = React.useLayoutEffect || React.useEffect
     const h = React.createElement
-    const { useEffect, useRef, useState } = React
+    const { useCallback, useEffect, useRef, useState } = React
 
     const NS = 'promptEnhancer'
     const ROUTE = 'prompt-enhancer/enhance'
     const MAX_DRAFT_CHARS = 12000
-    const PANEL_WIDTH = 440
-    const PANEL_GAP = 10
     let componentSeq = 0
 
     const zh = {
       enhance: '增强',
       enhanceAria: '一键增强提示词',
       enhancing: '正在改写提示词，并检索可用的技能与插件…',
+      enhancingShort: '正在改写提示词…',
       loadingNote: '正在查看本机技能、已安装插件与插件市场…',
       cancel: '取消',
       cancelAria: '取消增强',
@@ -61,6 +52,7 @@ window.__ModuleLoader__.load({
       resultLabel: '改写稿',
       statusApplied: '已写回输入框 · 未发送',
       statusNotApplied: '尚未写回输入框',
+      viewResult: '查看结果',
       applyDraft: '写入输入框',
       appliedNotice: '已写回输入框，尚未发送',
       retry: '重试',
@@ -127,6 +119,7 @@ window.__ModuleLoader__.load({
       enhance: 'Enhance',
       enhanceAria: 'Enhance prompt',
       enhancing: 'Rewriting the prompt and searching skills and plugins…',
+      enhancingShort: 'Rewriting the prompt…',
       loadingNote: 'Checking local skills, installed plugins and the plugin market…',
       cancel: 'Cancel',
       cancelAria: 'Cancel enhancement',
@@ -155,6 +148,7 @@ window.__ModuleLoader__.load({
       resultLabel: 'Rewritten prompt',
       statusApplied: 'Written to the draft · not sent',
       statusNotApplied: 'Not written to the draft',
+      viewResult: 'View result',
       applyDraft: 'Write to input',
       appliedNotice: 'Written to the draft. Nothing was sent.',
       retry: 'Retry',
@@ -265,9 +259,65 @@ window.__ModuleLoader__.load({
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
+.dsh-pe-dock {
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--dsh-composer-side-clearance) - 4 * var(--dsh-composer-dock-inset));
+  max-width: calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));
+  margin: 0 auto;
+  flex: none;
+}
+.dsh-pe-bar {
+  box-sizing: border-box; display: flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 5px 6px 5px 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-md, 12px);
+  background: var(--dsw-specific-menu, var(--dsw-alias-bg-base));
+  box-shadow: var(--dsw-elevation-panel, 0 6px 18px rgba(0, 0, 0, 0.18));
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit; font-size: 12px; line-height: 18px;
+}
+.dsh-pe-bar.is-success {
+  color: var(--dsw-alias-state-success-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 26%, var(--dsw-alias-border-l1));
+}
+.dsh-pe-bar.is-warn {
+  color: var(--dsw-alias-state-warn-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 26%, var(--dsw-alias-border-l1));
+}
+.dsh-pe-bar.is-error {
+  color: var(--dsw-alias-state-error-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 26%, var(--dsw-alias-border-l1));
+}
+.dsh-pe-bar-text {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dsh-pe-bar-dot {
+  flex: none; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; opacity: 0.7;
+}
+.dsh-pe-bar-icon { flex: none; display: inline-flex; align-items: center; }
+.dsh-pe-bar-actions { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.dsh-pe-bar-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 26px; padding: 0 9px; border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: transparent; color: var(--dsw-alias-label-secondary);
+  font-family: inherit; font-size: 12px; font-weight: 550; line-height: 18px;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.dsh-pe-bar-btn:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.dsh-pe-bar-btn:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
 .dsh-pe-panel {
-  position: fixed; z-index: 1100; box-sizing: border-box;
+  position: relative; box-sizing: border-box;
   display: flex; flex-direction: column; overflow: hidden;
+  max-height: min(440px, 55vh);
   color: var(--dsw-alias-label-primary, inherit);
   background: var(--dsw-specific-menu, var(--dsw-alias-bg-base));
   border: 1px solid var(--dsw-alias-border-l1);
@@ -600,7 +650,7 @@ window.__ModuleLoader__.load({
 @keyframes dsh-pe-rise { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes dsh-pe-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .dsh-pe-btn, .dsh-pe-settings-btn, .dsh-pe-close, .dsh-pe-ghost, .dsh-pe-subtle { transition: none; }
+  .dsh-pe-btn, .dsh-pe-settings-btn, .dsh-pe-close, .dsh-pe-ghost, .dsh-pe-subtle, .dsh-pe-bar-btn { transition: none; }
   .dsh-pe-textarea, .dsh-pe-select, .dsh-pe-switch-track, .dsh-pe-switch-track::after { transition: none; }
   .dsh-pe-panel { animation: none; }
   .dsh-pe-icon-busy, .dsh-pe-skeleton-row { animation: none; }
@@ -913,47 +963,474 @@ window.__ModuleLoader__.load({
           : null)
     }
 
-    function PromptEnhancerButton(props) {
-      const { useInput, inputActions, sessionId, t } = props
-      const draft = useInput((state) => state.draft)
-      const draftRev = useInput((state) => state.draftRev)
-      const phase = useInput((state) => state.phase)
-      const occurrenceCount = useInput((state) => state.occurrences.length)
+    // ---------------------------------------------------------------------
+    // Per-session workbench state. It lives at plugin scope rather than in a
+    // component so that switching conversations (which unmounts the session's
+    // slot components) keeps the in-flight request, the result and the undo
+    // point alive for that session.
+    // ---------------------------------------------------------------------
+    const sessionStores = new Map()
+    let settingsCache = null
+    const settingsListeners = new Set()
 
-      const [busy, setBusy] = useState(false)
-      const [panelOpen, setPanelOpen] = useState(false)
-      const [result, setResult] = useState(null)
-      const [error, setError] = useState(null)
-      const [notice, setNotice] = useState(null)
-      const [undoState, setUndoState] = useState(null)
-      const [guideFor, setGuideFor] = useState(null)
-      const [pos, setPos] = useState(null)
-      const [settings, setSettings] = useState(() => loadSettings())
-      const [settingsOpen, setSettingsOpen] = useState(false)
+    function getSettingsSnapshot() {
+      if (settingsCache === null) settingsCache = loadSettings()
+      return settingsCache
+    }
 
-      const latest = useRef({ draft, draftRev, phase, occurrenceCount })
-      latest.current = { draft, draftRev, phase, occurrenceCount }
-      const mounted = useRef(true)
-      const abortRef = useRef(null)
-      const seqRef = useRef(0)
-      const rootRef = useRef(null)
-      const buttonRef = useRef(null)
-      const panelRef = useRef(null)
-      const idsRef = useRef(null)
-      if (idsRef.current === null) {
-        componentSeq += 1
-        idsRef.current = {
+    function updateGlobalSettings(patch) {
+      settingsCache = { ...getSettingsSnapshot(), ...patch }
+      saveSettings(settingsCache)
+      for (const listener of settingsListeners) {
+        try {
+          listener()
+        } catch {
+          // A broken subscriber must not break settings updates.
+        }
+      }
+      return settingsCache
+    }
+
+    function subscribeSettings(listener) {
+      settingsListeners.add(listener)
+      return () => {
+        settingsListeners.delete(listener)
+      }
+    }
+
+    function createNotice(key, params, kind) {
+      return { key, params: params || null, kind: kind || 'notice' }
+    }
+
+    function getSessionStore(sessionId) {
+      const key = typeof sessionId === 'string' ? sessionId : ''
+      const existing = sessionStores.get(key)
+      if (existing !== undefined) return existing
+      componentSeq += 1
+      const store = {
+        sessionId: key,
+        state: {
+          busy: false,
+          result: null,
+          error: null,
+          notice: null,
+          undoState: null,
+          guideFor: null,
+          panelOpen: false,
+          settingsOpen: false,
+        },
+        runtime: {
+          actions: null,
+          snapshot: { draft: '', draftRev: 0, phase: 'plain', occurrenceCount: 0 },
+          seq: 0,
+          abort: null,
+          root: null,
+          dockRoot: null,
+        },
+        ids: {
           desc: `dsh-pe-desc-${componentSeq}`,
           panel: `dsh-pe-panel-${componentSeq}`,
           title: `dsh-pe-title-${componentSeq}`,
           guidance: `dsh-pe-guidance-${componentSeq}`,
           format: `dsh-pe-format-${componentSeq}`,
           recommend: `dsh-pe-recommend-${componentSeq}`,
+        },
+        listeners: new Set(),
+        subscribe(listener) {
+          store.listeners.add(listener)
+          return () => {
+            store.listeners.delete(listener)
+          }
+        },
+        set(patch) {
+          store.state = { ...store.state, ...patch }
+          for (const listener of store.listeners) {
+            try {
+              listener()
+            } catch {
+              // Keep other subscribers alive.
+            }
+          }
+        },
+      }
+      sessionStores.set(key, store)
+      return store
+    }
+
+    function useStoreSnapshot(store) {
+      const [, force] = useState(0)
+      useEffect(() => store.subscribe(() => force((value) => value + 1)), [store])
+      return store.state
+    }
+
+    function useSettingsSnapshot() {
+      const [, force] = useState(0)
+      useEffect(() => subscribeSettings(() => force((value) => value + 1)), [])
+      return getSettingsSnapshot()
+    }
+
+    function abortAllSessions() {
+      for (const store of sessionStores.values()) {
+        store.runtime.seq += 1
+        const controller = store.runtime.abort
+        store.runtime.abort = null
+        if (controller !== null) {
+          try {
+            controller.abort()
+          } catch {
+            // Ignore.
+          }
         }
       }
-      const ids = idsRef.current
+    }
 
-      const tr = (key) => {
+    function focusComposer(store, auto) {
+      if (typeof document === 'undefined') return false
+      const runtime = store.runtime
+      const anchor = runtime.root !== null ? runtime.root : runtime.dockRoot
+      if (!anchor || !anchor.isConnected) return false
+      if (auto) {
+        const active = document.activeElement
+        if (active !== null && active !== undefined && active !== document.body) {
+          const inOurUI = typeof active.closest === 'function'
+            && (active.closest('.dsh-pe-root') !== null || active.closest('.dsh-pe-dock') !== null)
+          if (!inOurUI) return false
+        }
+      }
+      const scope = anchor.closest('[data-composer-card]') || anchor.closest('[data-composer-seat]') || document
+      const input = scope.querySelector('[data-composer-input]')
+      if (input && typeof input.focus === 'function') {
+        try {
+          input.focus({ preventScroll: true })
+        } catch {
+          input.focus()
+        }
+        return true
+      }
+      return false
+    }
+
+    function showNotice(store, key, params, kind) {
+      store.set({ notice: createNotice(key, params, kind) })
+    }
+
+    function cancelEnhance(store) {
+      const runtime = store.runtime
+      runtime.seq += 1
+      const controller = runtime.abort
+      runtime.abort = null
+      if (controller !== null) {
+        try {
+          controller.abort()
+        } catch {
+          // Ignore.
+        }
+      }
+      store.set({ busy: false, error: null, notice: createNotice('cancelled', null, 'notice') })
+    }
+
+    function closePanel(store, restoreFocus) {
+      const runtime = store.runtime
+      const active = typeof document !== 'undefined' ? document.activeElement : null
+      const activeInDock = active !== null && active !== undefined
+        && runtime.dockRoot !== null && runtime.dockRoot.contains(active)
+      store.set({ panelOpen: false, settingsOpen: false, notice: null, error: null, guideFor: null })
+      if (restoreFocus !== false && activeInDock && runtime.root !== null) {
+        const button = runtime.root.querySelector('.dsh-pe-btn')
+        if (button && typeof button.focus === 'function') {
+          try {
+            button.focus({ preventScroll: true })
+          } catch {
+            button.focus()
+          }
+        }
+      }
+    }
+
+    function replaceDraftForAction(store, newDraft, noticeKey, params) {
+      const runtime = store.runtime
+      const now = runtime.snapshot
+      const actions = runtime.actions
+      const lock = draftLockKey(now)
+      if (lock.length > 0) {
+        showNotice(store, lock, null, 'notice')
+        return false
+      }
+      if (typeof actions?.insertText !== 'function') return false
+      const original = now.draft
+      const applied = actions.insertText(newDraft, {
+        start: 0,
+        end: original.length,
+        draftRev: now.draftRev,
+      })
+      if (!applied) {
+        showNotice(store, 'draftChanged', null, 'warn')
+        return false
+      }
+      store.set({
+        undoState: { original, enhanced: newDraft },
+        notice: createNotice(noticeKey, params, 'success'),
+      })
+      focusComposer(store, false)
+      return true
+    }
+
+    function openPluginPage(store, item, getNavigation) {
+      let navigation
+      try {
+        navigation = typeof getNavigation === 'function' ? getNavigation() : undefined
+      } catch {
+        navigation = undefined
+      }
+      if (navigation && typeof navigation.openList === 'function') {
+        try {
+          navigation.openList()
+          showNotice(store, 'pluginPageOpened', null, 'success')
+          return
+        } catch {
+          // Fall through to the hint.
+        }
+      }
+      showNotice(store, 'guidePluginPageUnavailable', null, 'notice')
+    }
+
+    function handleRecAction(store, action, item, getNavigation) {
+      if (action === 'skill') {
+        if (!item.userInvocable) {
+          showNotice(store, 'skillNotInvocable', null, 'notice')
+          return
+        }
+        const now = store.runtime.snapshot
+        const lock = draftLockKey(now)
+        if (lock.length > 0) {
+          showNotice(store, lock, null, 'notice')
+          return
+        }
+        const prefix = `/${item.name} `
+        if (now.draft.startsWith(prefix)) {
+          showNotice(store, 'skillAlready', { name: item.name }, 'notice')
+          focusComposer(store, false)
+          return
+        }
+        replaceDraftForAction(store, prefix + now.draft, 'skillApplied', { name: item.name })
+        return
+      }
+      if (action === 'plugin') {
+        let navigation
+        try {
+          navigation = typeof getNavigation === 'function' ? getNavigation() : undefined
+        } catch {
+          navigation = undefined
+        }
+        if (navigation && typeof navigation.openBundle === 'function') {
+          try {
+            navigation.openBundle(item.name)
+            showNotice(store, 'pluginOpened', { name: item.name }, 'success')
+            return
+          } catch {
+            // Fall through to the hint.
+          }
+        }
+        showNotice(store, 'guidePluginPageUnavailable', null, 'notice')
+        return
+      }
+      if (action === 'guide') {
+        const previous = store.state.guideFor
+        store.set({ guideFor: previous === item.id ? null : item.id })
+        return
+      }
+      if (action === 'create') {
+        const prompt = typeof item.createPrompt === 'string' ? item.createPrompt.trim() : ''
+        if (prompt.length === 0) {
+          showNotice(store, 'failed', null, 'error')
+          return
+        }
+        replaceDraftForAction(store, prompt, 'createApplied', null)
+        return
+      }
+      if (action === 'copy') {
+        void copyText(item.name).then((copied) => {
+          if (copied) showNotice(store, 'guideCopied', { name: item.name }, 'success')
+          else showNotice(store, 'guideCopyFailed', { name: item.name }, 'warn')
+        })
+        return
+      }
+      if (action === 'open-list') openPluginPage(store, item, getNavigation)
+    }
+
+    function startEnhance(store) {
+      const runtime = store.runtime
+      if (store.state.busy) return
+      const snapshot = { ...runtime.snapshot }
+      const actions = runtime.actions
+      const blocked = blockedReasonKey(snapshot.draft, snapshot.phase, snapshot.occurrenceCount, store.sessionId)
+      if (blocked.length > 0) {
+        store.set({ error: null, notice: createNotice(blocked, null, 'notice') })
+        return
+      }
+      if (typeof actions?.insertText !== 'function') return
+      const requestSettings = getSettingsSnapshot()
+      const mySeq = ++runtime.seq
+      const controller = new AbortController()
+      runtime.abort = controller
+      store.set({
+        error: null,
+        notice: null,
+        result: null,
+        guideFor: null,
+        busy: true,
+        settingsOpen: false,
+      })
+      void fetch(ROUTE, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: store.sessionId,
+          draft: snapshot.draft,
+          guidance: requestSettings.guidance.trim(),
+          format: requestSettings.format,
+          recommend: requestSettings.recommend,
+        }),
+        signal: controller.signal,
+      }).then(async (response) => {
+        let payload = null
+        try {
+          payload = await response.json()
+        } catch {
+          payload = null
+        }
+        if (mySeq !== runtime.seq) return
+        if (!response.ok) {
+          const code = payload && typeof payload.code === 'string' ? payload.code : ''
+          store.set({ error: { key: errorKey(code) }, busy: false })
+          return
+        }
+        const enhanced = payload && typeof payload.text === 'string' ? payload.text.trim() : ''
+        if (enhanced.length === 0) {
+          store.set({ error: { key: 'emptyResult' }, busy: false })
+          return
+        }
+        const recommendations = sanitizeRecommendations(payload?.recommendations)
+        const sources = sanitizeSources(payload?.sources)
+        const recommendationsUnavailable = payload?.recommendationsUnavailable === true
+        const recommendationsSkipped = payload?.recommendationsSkipped === true || !requestSettings.recommend
+        const now = runtime.snapshot
+        const canAutoApply = now.draft === snapshot.draft
+          && now.draftRev === snapshot.draftRev
+          && now.phase === 'plain'
+          && now.occurrenceCount === 0
+          && !/^\s*>/m.test(now.draft)
+        let applied = false
+        if (canAutoApply) {
+          try {
+            applied = actions.insertText(enhanced, {
+              start: 0,
+              end: snapshot.draft.length,
+              draftRev: snapshot.draftRev,
+            }) === true
+          } catch {
+            applied = false
+          }
+        }
+        const result = {
+          text: enhanced,
+          recommendations,
+          sources,
+          recommendationsUnavailable,
+          recommendationsSkipped,
+          applied: Boolean(applied),
+        }
+        if (applied) {
+          store.set({
+            result,
+            undoState: { original: snapshot.draft, enhanced },
+            notice: null,
+            error: null,
+            busy: false,
+            guideFor: null,
+          })
+          focusComposer(store, true)
+        } else {
+          store.set({
+            result,
+            notice: createNotice('draftChanged', null, 'warn'),
+            error: null,
+            busy: false,
+          })
+        }
+      }, () => {
+        if (mySeq !== runtime.seq) return
+        if (controller.signal.aborted) return
+        store.set({ error: { key: 'network' }, busy: false })
+      })
+    }
+
+    function applyEnhanced(store) {
+      const state = store.state
+      const result = state.result
+      if (!result || state.busy) return
+      const runtime = store.runtime
+      const actions = runtime.actions
+      if (typeof actions?.insertText !== 'function') return
+      const now = runtime.snapshot
+      const lock = draftLockKey(now)
+      if (lock.length > 0) {
+        showNotice(store, lock, null, 'notice')
+        return
+      }
+      const applied = actions.insertText(result.text, {
+        start: 0,
+        end: now.draft.length,
+        draftRev: now.draftRev,
+      })
+      if (!applied) {
+        showNotice(store, 'draftChanged', null, 'warn')
+        return
+      }
+      store.set({
+        result: { ...result, applied: true },
+        undoState: { original: now.draft, enhanced: result.text },
+        notice: null,
+      })
+      focusComposer(store, false)
+    }
+
+    function undoEnhance(store) {
+      const state = store.state
+      const undoState = state.undoState
+      const runtime = store.runtime
+      const actions = runtime.actions
+      if (undoState === null || typeof actions?.insertText !== 'function') return
+      const now = runtime.snapshot
+      const lock = draftLockKey(now)
+      if (lock.length > 0) {
+        showNotice(store, lock, null, 'warn')
+        return
+      }
+      if (now.draft === undoState.original) {
+        store.set({ undoState: null })
+        return
+      }
+      const restored = actions.insertText(undoState.original, {
+        start: 0,
+        end: now.draft.length,
+        draftRev: now.draftRev,
+      })
+      if (!restored) {
+        showNotice(store, 'undoUnavailable', null, 'warn')
+        return
+      }
+      const patch = {
+        undoState: null,
+        notice: createNotice('undone', null, 'success'),
+      }
+      if (state.result !== null) patch.result = { ...state.result, applied: false }
+      store.set(patch)
+      focusComposer(store, false)
+    }
+
+    function useTranslator(t) {
+      return (key) => {
         let value
         if (typeof t === 'function') {
           try {
@@ -965,490 +1442,165 @@ window.__ModuleLoader__.load({
         if (typeof value !== 'string' || value.length === 0 || value === key) value = fallbackText(key)
         return value
       }
+    }
 
-      const noticeText = (entry) => (entry ? formatText(tr(entry.key), entry.params) : '')
-      const showNotice = (key, params, kind) => {
-        setNotice({ key, params: params || null, kind: kind || 'notice' })
+    function bindSession(store, props, values) {
+      store.runtime.actions = props.inputActions
+      store.runtime.snapshot = {
+        draft: values.draft,
+        draftRev: values.draftRev,
+        phase: values.phase,
+        occurrenceCount: values.occurrenceCount,
       }
+    }
 
-      const updateSettings = (patch) => {
-        setSettings((previous) => ({ ...previous, ...patch }))
-      }
+    function PromptEnhancerToolbar(props) {
+      const { useInput, sessionId, t } = props
+      const draft = useInput((state) => state.draft)
+      const draftRev = useInput((state) => state.draftRev)
+      const phase = useInput((state) => state.phase)
+      const occurrenceCount = useInput((state) => state.occurrences.length)
 
-      const focusComposer = () => {
-        const root = rootRef.current
-        if (!root) return
-        const scope = root.closest('[data-composer-card]') || root.closest('[data-composer-seat]') || document
-        const input = scope.querySelector('[data-composer-input]')
-        if (input && typeof input.focus === 'function') {
-          try {
-            input.focus({ preventScroll: true })
-          } catch {
-            input.focus()
-          }
-        }
-      }
+      const store = getSessionStore(sessionId)
+      const state = useStoreSnapshot(store)
+      bindSession(store, props, { draft, draftRev, phase, occurrenceCount })
+      const tr = useTranslator(t)
+      const ids = store.ids
 
-      const focusTrigger = () => {
-        const button = buttonRef.current
-        if (button && typeof button.focus === 'function') {
-          try {
-            button.focus({ preventScroll: true })
-          } catch {
-            button.focus()
-          }
-        }
-      }
-
-      const getNavigation = () => {
-        try {
-          if (typeof props.getPluginNavigation === 'function') return props.getPluginNavigation()
-          if (props.pluginNavigation) return props.pluginNavigation
-        } catch {
-          // Ignore a broken optional service.
-        }
-        return undefined
-      }
-
-      const isFocusInPanel = () => {
-        const panel = panelRef.current
-        if (!panel) return false
-        const active = typeof document !== 'undefined' ? document.activeElement : null
-        return active !== null && active !== undefined && panel.contains(active)
-      }
-
-      const cancelRequest = (closeAfter) => {
-        const controller = abortRef.current
-        seqRef.current += 1
-        abortRef.current = null
-        if (controller !== null) controller.abort()
-        if (!mounted.current) return
-        setBusy(false)
-        if (closeAfter) {
-          setPanelOpen(false)
-          setNotice(null)
-          setError(null)
-          setGuideFor(null)
-        } else {
-          setError(null)
-          showNotice('cancelled', null, 'notice')
-        }
-      }
-
-      const closePanel = (restoreFocus) => {
-        const activeInPanel = isFocusInPanel()
-        if (busy) {
-          cancelRequest(true)
-        } else {
-          setPanelOpen(false)
-          setNotice(null)
-          setError(null)
-          setGuideFor(null)
-        }
-        if (restoreFocus !== false && activeInPanel) focusTrigger()
-      }
-
-      const replaceDraftForAction = (newDraft, noticeKey, params) => {
-        const now = latest.current
-        const lock = draftLockKey(now)
-        if (lock.length > 0) {
-          showNotice(lock, null, 'notice')
-          return false
-        }
-        if (typeof inputActions?.insertText !== 'function') return false
-        const original = now.draft
-        const applied = inputActions.insertText(newDraft, {
-          start: 0,
-          end: original.length,
-          draftRev: now.draftRev,
-        })
-        if (!applied) {
-          showNotice('draftChanged', null, 'warn')
-          return false
-        }
-        setUndoState((previous) => ({
-          original: previous && typeof previous.original === 'string' ? previous.original : original,
-          enhanced: newDraft,
-        }))
-        showNotice(noticeKey, params, 'success')
-        focusComposer()
-        return true
-      }
-
-      const openPluginPage = (item) => {
-        const navigation = getNavigation()
-        if (navigation && typeof navigation.openList === 'function') {
-          try {
-            navigation.openList()
-            showNotice('pluginPageOpened', null, 'success')
-            return
-          } catch {
-            // Fall through to the hint.
-          }
-        }
-        showNotice('guidePluginPageUnavailable', null, 'notice')
-      }
-
-      const handleRecAction = (action, item) => {
-        if (action === 'skill') {
-          if (!item.userInvocable) {
-            showNotice('skillNotInvocable', null, 'notice')
-            return
-          }
-          const now = latest.current
-          const lock = draftLockKey(now)
-          if (lock.length > 0) {
-            showNotice(lock, null, 'notice')
-            return
-          }
-          const prefix = `/${item.name} `
-          if (now.draft.startsWith(prefix)) {
-            showNotice('skillAlready', { name: item.name }, 'notice')
-            focusComposer()
-            return
-          }
-          replaceDraftForAction(prefix + now.draft, 'skillApplied', { name: item.name })
-          return
-        }
-        if (action === 'plugin') {
-          const navigation = getNavigation()
-          if (navigation && typeof navigation.openBundle === 'function') {
-            try {
-              navigation.openBundle(item.name)
-              showNotice('pluginOpened', { name: item.name }, 'success')
-              return
-            } catch {
-              // Fall through to the hint.
-            }
-          }
-          showNotice('guidePluginPageUnavailable', null, 'notice')
-          return
-        }
-        if (action === 'guide') {
-          setGuideFor((previous) => (previous === item.id ? null : item.id))
-          return
-        }
-        if (action === 'create') {
-          const prompt = typeof item.createPrompt === 'string' ? item.createPrompt.trim() : ''
-          if (prompt.length === 0) {
-            showNotice('failed', null, 'error')
-            return
-          }
-          replaceDraftForAction(prompt, 'createApplied', null)
-          return
-        }
-        if (action === 'copy') {
-          void copyText(item.name).then((copied) => {
-            if (!mounted.current) return
-            if (copied) showNotice('guideCopied', { name: item.name }, 'success')
-            else showNotice('guideCopyFailed', { name: item.name }, 'warn')
-          })
-          return
-        }
-        if (action === 'open-list') openPluginPage(item)
-      }
-
-      const startEnhance = async () => {
-        if (busy) return
-        const blocked = blockedReasonKey(draft, phase, occurrenceCount, sessionId)
-        if (blocked.length > 0) {
-          setError(null)
-          showNotice(blocked, null, 'notice')
-          setPanelOpen(true)
-          return
-        }
-        if (typeof inputActions?.insertText !== 'function') return
-
-        const snapshot = { ...latest.current }
-        const mySeq = ++seqRef.current
-        const requestSettings = settings
-        setError(null)
-        setNotice(null)
-        setResult(null)
-        setGuideFor(null)
-        setBusy(true)
-        setSettingsOpen(false)
-        setPanelOpen(true)
-        const controller = new AbortController()
-        abortRef.current = controller
-        try {
-          const response = await fetch(ROUTE, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              sessionId,
-              draft: snapshot.draft,
-              guidance: requestSettings.guidance.trim(),
-              format: requestSettings.format,
-              recommend: requestSettings.recommend,
-            }),
-            signal: controller.signal,
-          })
-          let payload = null
-          try {
-            payload = await response.json()
-          } catch {
-            payload = null
-          }
-          if (!mounted.current || mySeq !== seqRef.current) return
-          if (!response.ok) {
-            const code = payload && typeof payload.code === 'string' ? payload.code : ''
-            setError({ key: errorKey(code) })
-            return
-          }
-          const enhanced = payload && typeof payload.text === 'string' ? payload.text.trim() : ''
-          if (enhanced.length === 0) {
-            setError({ key: 'emptyResult' })
-            return
-          }
-          const recommendations = sanitizeRecommendations(payload?.recommendations)
-          const sources = sanitizeSources(payload?.sources)
-          const recommendationsUnavailable = payload?.recommendationsUnavailable === true
-          const recommendationsSkipped = payload?.recommendationsSkipped === true
-            || !requestSettings.recommend
-          const now = latest.current
-          const canAutoApply = now.draft === snapshot.draft
-            && now.draftRev === snapshot.draftRev
-            && now.phase === 'plain'
-            && now.occurrenceCount === 0
-            && !/^\s*>/m.test(now.draft)
-          let applied = false
-          if (canAutoApply) {
-            applied = inputActions.insertText(enhanced, {
-              start: 0,
-              end: snapshot.draft.length,
-              draftRev: snapshot.draftRev,
-            })
-          }
-          setResult({
-            text: enhanced,
-            recommendations,
-            sources,
-            recommendationsUnavailable,
-            recommendationsSkipped,
-            applied: Boolean(applied),
-          })
-          setPanelOpen(true)
-          if (applied) {
-            setUndoState((previous) => ({
-              original: previous && typeof previous.original === 'string' ? previous.original : snapshot.draft,
-              enhanced,
-            }))
-            const active = typeof document !== 'undefined' ? document.activeElement : null
-            const panel = panelRef.current
-            const canRefocus = active === null || active === undefined || active === document.body
-              || active === buttonRef.current || (panel !== null && panel.contains(active))
-            if (canRefocus) focusComposer()
-          } else {
-            showNotice('draftChanged', null, 'warn')
-          }
-        } catch {
-          if (!mounted.current || mySeq !== seqRef.current) return
-          if (controller.signal.aborted) return
-          setError({ key: 'network' })
-        } finally {
-          if (abortRef.current === controller) abortRef.current = null
-          if (mounted.current && mySeq === seqRef.current) setBusy(false)
-        }
-      }
-
-      const onUndo = () => {
-        if (undoState === null || typeof inputActions?.insertText !== 'function') return
-        const now = latest.current
-        if (now.phase !== 'plain') {
-          const lock = draftLockKey({ ...now, draft: '', occurrenceCount: 0 })
-          showNotice(lock.length > 0 ? lock : 'undoUnavailable', null, 'warn')
-          return
-        }
-        if (now.draft === undoState.original) return
-        const restored = inputActions.insertText(undoState.original, {
-          start: 0,
-          end: now.draft.length,
-          draftRev: now.draftRev,
-        })
-        if (!restored) {
-          showNotice('undoUnavailable', null, 'warn')
-          return
-        }
-        setResult((previous) => (previous ? { ...previous, applied: undoState.original === previous.text } : previous))
-        showNotice('undone', null, 'success')
-        focusComposer()
-      }
-
-      const applyEnhanced = () => {
-        if (!result || busy || typeof inputActions?.insertText !== 'function') return
-        const now = latest.current
-        const lock = draftLockKey(now)
-        if (lock.length > 0) {
-          showNotice(lock, null, 'notice')
-          return
-        }
-        const applied = inputActions.insertText(result.text, {
-          start: 0,
-          end: now.draft.length,
-          draftRev: now.draftRev,
-        })
-        if (!applied) {
-          showNotice('draftChanged', null, 'warn')
-          return
-        }
-        setUndoState((previous) => ({
-          original: previous && typeof previous.original === 'string' ? previous.original : now.draft,
-          enhanced: result.text,
-        }))
-        setResult({ ...result, applied: true })
-        setNotice(null)
-        focusComposer()
-      }
+      const rootRef = useRef(null)
+      const setRoot = useCallback((node) => {
+        rootRef.current = node
+        store.runtime.root = node
+      }, [store])
 
       useEffect(() => {
-        mounted.current = true
-        return () => {
-          mounted.current = false
-          seqRef.current += 1
-          if (abortRef.current !== null) abortRef.current.abort()
+        if (draft.length === 0 && store.state.undoState !== null) {
+          store.set({ undoState: null, notice: createNotice('undoExpired', null, 'notice') })
         }
-      }, [])
-
-      useEffect(() => {
-        saveSettings(settings)
-      }, [settings])
-
-      useEffect(() => {
-        if (draft.length === 0 && undoState !== null) {
-          setUndoState(null)
-          showNotice('undoExpired', null, 'notice')
-        }
-      }, [draft])
-
-      useIsoLayoutEffect(() => {
-        if (!panelOpen) {
-          setPos(null)
-          return undefined
-        }
-        const update = () => {
-          const anchor = rootRef.current
-          if (!anchor) return
-          const rect = anchor.getBoundingClientRect()
-          const viewportWidth = window.innerWidth || 1024
-          const viewportHeight = window.innerHeight || 768
-          const width = Math.min(PANEL_WIDTH, Math.max(0, viewportWidth - 24))
-          const left = Math.max(12, Math.min(rect.right - width, viewportWidth - width - 12))
-          const above = rect.top - PANEL_GAP - 12
-          const below = viewportHeight - rect.bottom - PANEL_GAP - 12
-          const placeAbove = above >= 200 || above >= below
-          const available = placeAbove ? above : below
-          const maxHeight = Math.min(600, Math.max(180, available))
-          const next = placeAbove
-            ? { left: Math.round(left), width: Math.round(width), bottom: Math.round(viewportHeight - rect.top + PANEL_GAP), maxHeight: Math.round(maxHeight) }
-            : { left: Math.round(left), width: Math.round(width), top: Math.round(rect.bottom + PANEL_GAP), maxHeight: Math.round(maxHeight) }
-          setPos((previous) => {
-            if (previous
-              && previous.left === next.left
-              && previous.width === next.width
-              && previous.top === next.top
-              && previous.bottom === next.bottom
-              && previous.maxHeight === next.maxHeight) return previous
-            return next
-          })
-        }
-        update()
-        window.addEventListener('resize', update)
-        document.addEventListener('scroll', update, true)
-        let observer = null
-        if (typeof ResizeObserver === 'function' && rootRef.current) {
-          observer = new ResizeObserver(update)
-          observer.observe(rootRef.current)
-        }
-        return () => {
-          window.removeEventListener('resize', update)
-          document.removeEventListener('scroll', update, true)
-          if (observer !== null) observer.disconnect()
-        }
-      }, [panelOpen])
-
-      useEffect(() => {
-        if (!panelOpen) return undefined
-        const panel = panelRef.current
-        if (!panel) return undefined
-        const active = document.activeElement
-        if (active === null || active === undefined || active === document.body || active === buttonRef.current) {
-          try {
-            panel.focus({ preventScroll: true })
-          } catch {
-            panel.focus()
-          }
-        }
-        return undefined
-      }, [panelOpen])
-
-      useEffect(() => {
-        if (!panelOpen) return undefined
-        const onPointerDown = (event) => {
-          if (busy) return
-          const panel = panelRef.current
-          const root = rootRef.current
-          const target = event.target
-          if (!(target instanceof Node)) return
-          if (panel && panel.contains(target)) return
-          if (root && root.contains(target)) return
-          closePanel(false)
-        }
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') return
-          event.stopPropagation()
-          if (busy) cancelRequest(false)
-          else closePanel(true)
-        }
-        document.addEventListener('pointerdown', onPointerDown, true)
-        document.addEventListener('keydown', onKeyDown, true)
-        return () => {
-          document.removeEventListener('pointerdown', onPointerDown, true)
-          document.removeEventListener('keydown', onKeyDown, true)
-        }
-      }, [panelOpen, busy])
+      }, [draft, store])
 
       const reasonKey = blockedReasonKey(draft, phase, occurrenceCount, sessionId)
       const reason = reasonKey.length > 0 ? tr(reasonKey) : ''
-      const label = busy ? tr('cancel') : tr('enhance')
-      const accessibleLabel = busy ? tr('cancelAria') : tr('enhanceAria')
-      const hint = busy ? tr('cancelHint') : reason.length > 0 ? reason : tr('hint')
+      const label = state.busy ? tr('cancel') : tr('enhance')
+      const accessibleLabel = state.busy ? tr('cancelAria') : tr('enhanceAria')
+      const hint = state.busy ? tr('cancelHint') : reason.length > 0 ? reason : tr('hint')
+      const undoVisible = state.undoState !== null && !state.busy && draft !== state.undoState.original
 
       let announcement = ''
-      if (busy) announcement = tr('enhancing')
-      else if (error) announcement = tr(error.key)
-      else if (notice) announcement = noticeText(notice)
-      else if (result) announcement = tr(result.applied && draft === result.text ? 'appliedNotice' : 'statusNotApplied')
+      if (state.busy) announcement = tr('enhancingShort')
+      else if (state.error) announcement = tr(state.error.key)
+      else if (state.notice) announcement = formatText(tr(state.notice.key), state.notice.params)
+      else if (state.result) {
+        announcement = tr(state.result.applied && draft === state.result.text ? 'appliedNotice' : 'statusNotApplied')
+      }
 
       const onClick = () => {
-        if (busy) {
-          cancelRequest(false)
+        if (store.state.busy) {
+          cancelEnhance(store)
           return
         }
         if (reasonKey.length > 0) {
-          setError(null)
-          showNotice(reasonKey, null, 'notice')
-          setPanelOpen(true)
+          store.set({ error: null, notice: createNotice(reasonKey, null, 'notice') })
           return
         }
-        void startEnhance()
+        startEnhance(store)
       }
 
-      const panelStyle = pos
-        ? {
-            left: `${pos.left}px`,
-            width: `${pos.width}px`,
-            maxHeight: `${pos.maxHeight}px`,
-            ...(pos.bottom !== undefined ? { bottom: `${pos.bottom}px` } : { top: `${pos.top}px` }),
-          }
-        : { left: '12px', bottom: '80px', width: '320px', visibility: 'hidden' }
+      const toggleSettings = () => {
+        const current = store.state
+        if (current.panelOpen && current.settingsOpen) closePanel(store, false)
+        else store.set({ panelOpen: true, settingsOpen: true })
+      }
 
-      const renderNotice = () => notice
-        ? h('div', {
-            className: 'dsh-pe-notice' + (notice.kind && notice.kind !== 'notice' ? ` dsh-pe-notice-${notice.kind}` : ''),
+      return h(React.Fragment, null,
+        h('style', null, CSS),
+        h('span', { className: 'dsh-pe-root', ref: setRoot },
+          h('button', {
+            type: 'button',
+            className: 'dsh-pe-btn',
+            'aria-disabled': !state.busy && reasonKey.length > 0 ? 'true' : undefined,
+            'aria-busy': state.busy ? 'true' : undefined,
+            'aria-label': accessibleLabel,
+            'aria-expanded': state.panelOpen ? 'true' : 'false',
+            'aria-controls': state.panelOpen ? ids.panel : undefined,
+            'aria-describedby': ids.desc,
+            title: hint,
+            onClick,
+            onMouseDown: (event) => event.preventDefault(),
+          },
+          h(Sparkle, { busy: state.busy }),
+          h('span', null, label)),
+          h('button', {
+            type: 'button',
+            className: 'dsh-pe-settings-btn',
+            'aria-label': tr('settingsAria'),
+            'aria-expanded': state.panelOpen && state.settingsOpen ? 'true' : 'false',
+            title: tr('settingsTitle'),
+            disabled: state.busy || undefined,
+            onClick: toggleSettings,
+            onMouseDown: (event) => event.preventDefault(),
+          }, h(SlidersIcon)),
+          undoVisible
+            ? h('button', {
+                type: 'button',
+                className: 'dsh-pe-undo',
+                onClick: () => undoEnhance(store),
+                onMouseDown: (event) => event.preventDefault(),
+              }, h(UndoIcon), h('span', null, tr('undo')))
+            : null,
+          h('span', { id: ids.desc, className: 'dsh-pe-sr' }, hint),
+          h('span', {
+            className: 'dsh-pe-sr',
             role: 'status',
             'aria-live': 'polite',
-          }, h('span', null, noticeText(notice)))
+            'aria-atomic': 'true',
+          }, announcement)))
+    }
+
+    function PromptEnhancerDock(props) {
+      const { useInput, sessionId, t, getPluginNavigation } = props
+      const draft = useInput((state) => state.draft)
+      const draftRev = useInput((state) => state.draftRev)
+      const phase = useInput((state) => state.phase)
+      const occurrenceCount = useInput((state) => state.occurrences.length)
+
+      const store = getSessionStore(sessionId)
+      const state = useStoreSnapshot(store)
+      const settings = useSettingsSnapshot()
+      bindSession(store, props, { draft, draftRev, phase, occurrenceCount })
+      const tr = useTranslator(t)
+      const ids = store.ids
+
+      const setDockRoot = useCallback((node) => {
+        store.runtime.dockRoot = node
+      }, [store])
+
+      const reasonKey = blockedReasonKey(draft, phase, occurrenceCount, sessionId)
+      const reason = reasonKey.length > 0 ? tr(reasonKey) : ''
+      const noticeText = (entry) => (entry ? formatText(tr(entry.key), entry.params) : '')
+      const stillApplied = state.result !== null && state.result.applied && draft === state.result.text
+      const undoVisible = state.undoState !== null && !state.busy && draft !== state.undoState.original
+
+      useEffect(() => {
+        if (!state.panelOpen) return undefined
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') return
+          const active = document.activeElement
+          const root = store.runtime.dockRoot
+          if (!root || active === null || active === undefined || !root.contains(active)) return
+          event.stopPropagation()
+          closePanel(store, true)
+        }
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => document.removeEventListener('keydown', onKeyDown, true)
+      }, [state.panelOpen, store])
+
+      const renderNotice = () => state.notice
+        ? h('div', {
+            className: 'dsh-pe-notice' + (state.notice.kind && state.notice.kind !== 'notice' ? ` dsh-pe-notice-${state.notice.kind}` : ''),
+            role: 'status',
+            'aria-live': 'polite',
+          }, h('span', null, noticeText(state.notice)))
         : null
 
       const renderLoading = () => h('div', { className: 'dsh-pe-loading' },
@@ -1459,18 +1611,18 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsh-pe-skeleton-row' }),
           h('div', { className: 'dsh-pe-skeleton-row' })),
         h('div', { className: 'dsh-pe-loading-actions' },
-          h('button', { type: 'button', className: 'dsh-pe-ghost', onClick: () => cancelRequest(false) }, tr('cancel'))))
+          h('button', { type: 'button', className: 'dsh-pe-ghost', onClick: () => cancelEnhance(store) }, tr('cancel'))))
 
       const renderError = () => h('div', { className: 'dsh-pe-error', role: 'alert' },
-        h('div', { className: 'dsh-pe-error-text' }, tr(error.key)),
+        h('div', { className: 'dsh-pe-error-text' }, tr(state.error.key)),
         h('div', { className: 'dsh-pe-error-actions' },
-          h('button', { type: 'button', className: 'dsh-pe-subtle', onClick: () => { void startEnhance() } }, tr('retry')),
-          h('button', { type: 'button', className: 'dsh-pe-ghost', onClick: () => closePanel(true) }, tr('close'))))
+          h('button', { type: 'button', className: 'dsh-pe-subtle', onClick: () => startEnhance(store) }, tr('retry')),
+          h('button', { type: 'button', className: 'dsh-pe-ghost', onClick: () => closePanel(store, true) }, tr('close'))))
 
       const renderResult = () => {
+        const result = state.result
         const sources = result.sources
         const recommendations = result.recommendations
-        const stillApplied = result.applied && draft === result.text
         const recommendSkipped = result.recommendationsSkipped === true
         const recommendationMeta = recommendSkipped
           ? []
@@ -1496,10 +1648,10 @@ window.__ModuleLoader__.load({
               h('span', { className: 'dsh-pe-actions' },
                 stillApplied
                   ? null
-                  : h('button', { type: 'button', className: 'dsh-pe-subtle', onClick: applyEnhanced }, tr('applyDraft')),
-                undoState === null || draft === undoState.original
-                  ? null
-                  : h('button', { type: 'button', className: 'dsh-pe-ghost', onClick: onUndo }, tr('undo'))))),
+                  : h('button', { type: 'button', className: 'dsh-pe-subtle', onClick: () => applyEnhanced(store) }, tr('applyDraft')),
+                undoVisible
+                  ? h('button', { type: 'button', className: 'dsh-pe-ghost', onClick: () => undoEnhance(store) }, tr('undo'))
+                  : null))),
           h('section', { className: 'dsh-pe-section' },
             h('div', { className: 'dsh-pe-section-head' },
               h('span', { className: 'dsh-pe-section-title' }, tr('recHeading')),
@@ -1516,8 +1668,8 @@ window.__ModuleLoader__.load({
                         key: item.id,
                         item,
                         tr,
-                        expanded: guideFor === item.id,
-                        onAction: handleRecAction,
+                        expanded: state.guideFor === item.id,
+                        onAction: (action, target) => handleRecAction(store, action, target, getPluginNavigation),
                       })))
                   : h('div', { className: 'dsh-pe-empty' }, tr('recEmpty')),
             sources.market === 'failed'
@@ -1540,7 +1692,7 @@ window.__ModuleLoader__.load({
               maxLength: GUIDANCE_MAX_CHARS,
               rows: 3,
               placeholder: tr('guidancePlaceholder'),
-              onChange: (event) => updateSettings({ guidance: event.target.value.slice(0, GUIDANCE_MAX_CHARS) }),
+              onChange: (event) => updateGlobalSettings({ guidance: event.target.value.slice(0, GUIDANCE_MAX_CHARS) }),
             })),
           h('div', { className: 'dsh-pe-field' },
             h('div', { className: 'dsh-pe-field-head' },
@@ -1549,7 +1701,7 @@ window.__ModuleLoader__.load({
               id: ids.format,
               className: 'dsh-pe-select',
               value: settings.format,
-              onChange: (event) => updateSettings({
+              onChange: (event) => updateGlobalSettings({
                 format: FORMAT_VALUES.includes(event.target.value) ? event.target.value : 'auto',
               }),
             },
@@ -1567,7 +1719,7 @@ window.__ModuleLoader__.load({
                   id: ids.recommend,
                   type: 'checkbox',
                   checked: settings.recommend,
-                  onChange: (event) => updateSettings({ recommend: event.target.checked }),
+                  onChange: (event) => updateGlobalSettings({ recommend: event.target.checked }),
                 }),
                 h('span', { className: 'dsh-pe-switch-track', 'aria-hidden': 'true' }))))),
         h('div', { className: 'dsh-pe-inline-note' }, tr('settingsHint')))
@@ -1579,105 +1731,133 @@ window.__ModuleLoader__.load({
             className: 'dsh-pe-btn',
             disabled: reasonKey.length > 0,
             title: reason.length > 0 ? reason : undefined,
-            onClick,
+            onClick: () => startEnhance(store),
           }, tr('startEnhance'))))
 
-      const panel = h('div', {
+      const renderPanel = () => h('div', {
         className: 'dsh-pe-panel',
         id: ids.panel,
-        ref: panelRef,
         role: 'dialog',
         'aria-modal': 'false',
         'aria-labelledby': ids.title,
         tabIndex: -1,
-        style: panelStyle,
       },
       h('div', { className: 'dsh-pe-head' },
-        h('div', { className: 'dsh-pe-mark', 'aria-hidden': 'true' }, h(Sparkle, { busy })),
+        h('div', { className: 'dsh-pe-mark', 'aria-hidden': 'true' }, h(Sparkle, { busy: state.busy })),
         h('div', { className: 'dsh-pe-headtext' },
           h('div', { className: 'dsh-pe-kicker' }, tr('panelKicker')),
           h('h2', { className: 'dsh-pe-title', id: ids.title }, tr('panelTitle'))),
         h('button', {
           type: 'button',
-          className: 'dsh-pe-close' + (settingsOpen ? ' is-active' : ''),
+          className: 'dsh-pe-close' + (state.settingsOpen ? ' is-active' : ''),
           'aria-label': tr('settingsAria'),
-          'aria-pressed': settingsOpen ? 'true' : 'false',
+          'aria-pressed': state.settingsOpen ? 'true' : 'false',
           title: tr('settingsTitle'),
-          onClick: () => setSettingsOpen((open) => !open),
+          onClick: () => store.set({ settingsOpen: !store.state.settingsOpen }),
         }, h(SlidersIcon)),
         h('button', {
           type: 'button',
           className: 'dsh-pe-close',
           'aria-label': tr('closeAria'),
-          onClick: () => closePanel(true),
+          onClick: () => closePanel(store, true),
         }, h(CloseIcon))),
       h('div', { className: 'dsh-pe-body' },
         renderNotice(),
-        settingsOpen ? renderSettings() : null,
-        busy ? renderLoading() : error ? renderError() : result ? renderResult() : renderIdle()))
+        state.settingsOpen ? renderSettings() : null,
+        state.busy ? renderLoading() : state.error ? renderError() : state.result ? renderResult() : renderIdle()))
 
-      const portal = panelOpen ? panel : null
+      let barTone = ''
+      let barText = ''
+      const barActions = []
+      if (state.busy) {
+        barText = tr('enhancingShort')
+        barActions.push(h('button', {
+          key: 'cancel',
+          type: 'button',
+          className: 'dsh-pe-bar-btn',
+          onClick: () => cancelEnhance(store),
+        }, tr('cancel')))
+      } else if (state.error) {
+        barText = tr(state.error.key)
+        barTone = ' is-error'
+        barActions.push(h('button', {
+          key: 'retry',
+          type: 'button',
+          className: 'dsh-pe-bar-btn',
+          onClick: () => startEnhance(store),
+        }, tr('retry')))
+        barActions.push(h('button', {
+          key: 'dismiss',
+          type: 'button',
+          className: 'dsh-pe-bar-btn',
+          'aria-label': tr('closeAria'),
+          onClick: () => store.set({ error: null }),
+        }, h(CloseIcon)))
+      } else {
+        if (state.notice) {
+          barText = noticeText(state.notice)
+          if (state.notice.kind === 'error') barTone = ' is-error'
+          else if (state.notice.kind === 'warn') barTone = ' is-warn'
+          else if (state.notice.kind === 'success') barTone = ' is-success'
+        } else if (state.result) {
+          barText = tr(stillApplied ? 'statusApplied' : 'statusNotApplied')
+        }
+        if (state.result) {
+          barActions.push(h('button', {
+            key: 'view',
+            type: 'button',
+            className: 'dsh-pe-bar-btn',
+            onClick: () => store.set({ panelOpen: true, settingsOpen: false }),
+          }, tr('viewResult')))
+        }
+        if (undoVisible) {
+          barActions.push(h('button', {
+            key: 'undo',
+            type: 'button',
+            className: 'dsh-pe-bar-btn',
+            onClick: () => undoEnhance(store),
+          }, h(UndoIcon), h('span', null, tr('undo'))))
+        }
+        if (state.notice) {
+          barActions.push(h('button', {
+            key: 'dismiss',
+            type: 'button',
+            className: 'dsh-pe-bar-btn',
+            'aria-label': tr('closeAria'),
+            onClick: () => store.set({ notice: null }),
+          }, h(CloseIcon)))
+        }
+      }
+
+      const renderBar = () => h('div', { className: 'dsh-pe-bar' + barTone },
+        state.busy
+          ? h('span', { className: 'dsh-pe-bar-icon' }, h(Sparkle, { busy: true }))
+          : h('span', { className: 'dsh-pe-bar-dot', 'aria-hidden': 'true' }),
+        h('span', {
+          className: 'dsh-pe-bar-text',
+          role: 'status',
+          'aria-live': 'polite',
+        }, barText),
+        barActions.length > 0
+          ? h('span', { className: 'dsh-pe-bar-actions' }, barActions)
+          : null)
+
+      let content = null
+      if (state.panelOpen) content = renderPanel()
+      else if (state.busy || state.error || state.notice || state.result) content = renderBar()
 
       return h(React.Fragment, null,
         h('style', null, CSS),
-        h('span', { className: 'dsh-pe-root', ref: rootRef },
-          h('button', {
-            type: 'button',
-            ref: buttonRef,
-            className: 'dsh-pe-btn',
-            'aria-disabled': !busy && reasonKey.length > 0 ? 'true' : undefined,
-            'aria-busy': busy ? 'true' : undefined,
-            'aria-label': accessibleLabel,
-            'aria-haspopup': 'dialog',
-            'aria-expanded': panelOpen ? 'true' : 'false',
-            'aria-controls': panelOpen ? ids.panel : undefined,
-            'aria-describedby': ids.desc,
-            title: hint,
-            onClick,
-            onMouseDown: (event) => event.preventDefault(),
-          },
-          h(Sparkle, { busy }),
-          h('span', null, label)),
-          h('button', {
-            type: 'button',
-            className: 'dsh-pe-settings-btn',
-            'aria-label': tr('settingsAria'),
-            'aria-expanded': panelOpen && settingsOpen ? 'true' : 'false',
-            title: tr('settingsTitle'),
-            disabled: busy || undefined,
-            onClick: () => {
-              const next = !(panelOpen && settingsOpen)
-              setSettingsOpen(next)
-              if (next) setPanelOpen(true)
-            },
-            onMouseDown: (event) => event.preventDefault(),
-          }, h(SlidersIcon)),
-          undoState !== null && !busy && !panelOpen && draft !== undoState.original
-            ? h('button', {
-                type: 'button',
-                className: 'dsh-pe-undo',
-                onClick: onUndo,
-                onMouseDown: (event) => event.preventDefault(),
-              }, h(UndoIcon), h('span', null, tr('undo')))
-            : null,
-          h('span', { id: ids.desc, className: 'dsh-pe-sr' }, hint),
-          h('span', {
-            className: 'dsh-pe-sr',
-            role: 'status',
-            'aria-live': 'polite',
-            'aria-atomic': 'true',
-          }, announcement)),
-        portal === null
+        content === null
           ? null
-          : createPortal
-            ? createPortal(portal, document.body, ids.panel)
-            : portal)
+          : h('div', { className: 'dsh-pe-dock', ref: setDockRoot }, content))
     }
 
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-prompt-workbench: locale dictionaries')
+        ctx.effect(() => () => abortAllSessions(), 'dsh-prompt-workbench: pending requests')
         const getPluginNavigation = () => {
           try {
             if (typeof ctx.get === 'function') {
@@ -1696,7 +1876,15 @@ window.__ModuleLoader__.load({
             order: 100,
             locale: NS,
             label: 'Prompt Workbench',
-          }, (props) => h(PromptEnhancerButton, { ...props, getPluginNavigation })))
+          }, (props) => h(PromptEnhancerToolbar, { ...props, getPluginNavigation })))
+        ctx.slots.inject('conversation.input.dock', () =>
+          ctx.slots.register({
+            name: 'conversation.input.dock',
+            id: 'dsh-prompt-workbench-dock',
+            order: 30,
+            locale: NS,
+            label: 'Prompt Workbench',
+          }, (props) => h(PromptEnhancerDock, { ...props, getPluginNavigation })))
       },
     }
   },
