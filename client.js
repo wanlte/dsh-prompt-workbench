@@ -42,6 +42,22 @@ window.__ModuleLoader__.load({
       closeAria: '关闭提示词工作台',
       panelTitle: '提示词工作台',
       panelKicker: 'PROMPT STUDIO',
+      settings: '设置',
+      settingsAria: '增强设置',
+      settingsTitle: '增强设置',
+      settingsHint: '只影响之后的增强，保存在本机浏览器',
+      guidanceLabel: '改写指导',
+      guidancePlaceholder: '例如：输出为分步执行清单；保留专业术语；语气更正式',
+      guidanceCount: '{count}/600',
+      formatLabel: '规范格式',
+      formatAuto: '默认 · 保持原文结构',
+      formatSteps: '分步清单',
+      formatSections: '结构化分节',
+      formatConcise: '精炼要点',
+      recommendLabel: '查询并推荐技能与插件',
+      recommendHint: '关闭后只改写草稿，不检索技能、插件或市场',
+      startEnhance: '开始增强',
+      recSkipped: '已在设置中关闭技能与插件查询。',
       resultLabel: '改写稿',
       statusApplied: '已写回输入框 · 未发送',
       statusNotApplied: '尚未写回输入框',
@@ -85,9 +101,10 @@ window.__ModuleLoader__.load({
       skillAlready: '输入框已包含 /{name} 调用',
       skillNotInvocable: '这个技能不能从输入框直接调用，可让模型自动使用它。',
       createApplied: '创建请求已写入输入框，尚未发送',
-      undo: '撤销',
-      undone: '已撤销，恢复此前的草稿',
-      undoUnavailable: '草稿已改动，无法撤销，请使用输入框自带的撤销',
+      undo: '撤回原稿',
+      undone: '已恢复增强前的原稿',
+      undoUnavailable: '当前无法撤回，请稍后再试',
+      undoExpired: '输入框已清空，撤回记录已失效',
       cancelled: '已取消增强',
       empty: '先输入内容，再点击增强',
       inlineRefs: '含 @ 引用标签的草稿暂不支持增强',
@@ -119,6 +136,22 @@ window.__ModuleLoader__.load({
       closeAria: 'Close prompt workbench',
       panelTitle: 'Prompt workbench',
       panelKicker: 'PROMPT STUDIO',
+      settings: 'Settings',
+      settingsAria: 'Enhancement settings',
+      settingsTitle: 'Enhancement settings',
+      settingsHint: 'Applies to future enhancements and is saved in this browser',
+      guidanceLabel: 'Rewrite guidance',
+      guidancePlaceholder: 'e.g. Output a step-by-step checklist; keep technical terms; use a more formal tone',
+      guidanceCount: '{count}/600',
+      formatLabel: 'Output format',
+      formatAuto: 'Default · keep structure',
+      formatSteps: 'Step checklist',
+      formatSections: 'Structured sections',
+      formatConcise: 'Tight bullet points',
+      recommendLabel: 'Look up and suggest skills and plugins',
+      recommendHint: 'When off, only the rewrite runs; no skills, plugins, or market lookup',
+      startEnhance: 'Enhance now',
+      recSkipped: 'Skill and plugin lookup is turned off in settings.',
       resultLabel: 'Rewritten prompt',
       statusApplied: 'Written to the draft · not sent',
       statusNotApplied: 'Not written to the draft',
@@ -162,9 +195,10 @@ window.__ModuleLoader__.load({
       skillAlready: 'The draft already starts with /{name}.',
       skillNotInvocable: 'This skill is model-invoked only; it cannot be called from the input box.',
       createApplied: 'Creation request written to the input. Nothing was sent.',
-      undo: 'Undo',
-      undone: 'Undone; the previous draft is restored',
-      undoUnavailable: 'The draft changed; use the composer\'s own undo instead',
+      undo: 'Restore original',
+      undone: 'Restored the draft from before enhancement',
+      undoUnavailable: 'Could not restore the draft; try again',
+      undoExpired: 'The draft was cleared, so the restore point is gone',
       cancelled: 'Enhancement cancelled',
       empty: 'Type something to enhance first',
       inlineRefs: 'Drafts with @ reference chips cannot be enhanced yet',
@@ -184,7 +218,26 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-.dsh-pe-root { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.dsh-pe-root { position: relative; display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.dsh-pe-settings-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 30px; width: 30px; padding: 0; flex: none;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.dsh-pe-settings-btn:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-pe-settings-btn:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+.dsh-pe-settings-btn[aria-expanded="true"] {
+  color: var(--dsw-alias-state-business-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, var(--dsw-alias-bg-base));
+}
 .dsh-pe-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 30px; padding: 0 11px 0 9px;
@@ -440,6 +493,90 @@ window.__ModuleLoader__.load({
   font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); text-align: center;
 }
 .dsh-pe-inline-note { font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
+.dsh-pe-settings {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);
+}
+.dsh-pe-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.dsh-pe-field-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dsh-pe-field-label {
+  font-size: 11.5px; line-height: 16px; font-weight: 650;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-pe-field-meta {
+  margin-left: auto; flex: none;
+  font-size: 10.5px; line-height: 16px; color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.dsh-pe-textarea, .dsh-pe-select {
+  box-sizing: border-box; width: 100%;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+  font-family: inherit; font-size: 12.5px; line-height: 18px;
+  padding: 7px 9px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.dsh-pe-textarea { min-height: 58px; resize: vertical; display: block; }
+.dsh-pe-textarea::placeholder { color: var(--dsw-alias-label-tertiary); }
+.dsh-pe-select { appearance: auto; cursor: pointer; }
+.dsh-pe-textarea:focus-visible, .dsh-pe-select:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, var(--dsw-alias-border-l1));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+}
+.dsh-pe-switch-row { display: flex; align-items: flex-start; gap: 10px; }
+.dsh-pe-switch-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsh-pe-switch-hint { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+.dsh-pe-switch { position: relative; flex: none; display: inline-flex; width: 34px; height: 20px; margin-top: 1px; }
+.dsh-pe-switch input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0; cursor: pointer;
+}
+.dsh-pe-switch-track {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 32%, transparent);
+  transition: background-color 140ms ease;
+  pointer-events: none;
+}
+.dsh-pe-switch-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--dsw-alias-bg-base);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 140ms ease;
+}
+.dsh-pe-switch input:checked + .dsh-pe-switch-track { background: var(--dsw-alias-state-business-primary); }
+.dsh-pe-switch input:checked + .dsh-pe-switch-track::after { transform: translateX(14px); }
+.dsh-pe-switch input:focus-visible + .dsh-pe-switch-track {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+.dsh-pe-idle-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.dsh-pe-close.is-active {
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent);
+}
+.dsh-pe-undo {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 30px; padding: 0 10px 0 8px; flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: transparent; color: var(--dsw-alias-label-secondary);
+  font-family: inherit; font-size: 12px; font-weight: 550; line-height: 18px;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.dsh-pe-undo:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l2);
+}
+.dsh-pe-undo:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+.dsh-pe-btn:disabled { opacity: 0.5; cursor: default; }
 .dsh-pe-loading { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 2px; }
 .dsh-pe-loading-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .dsh-pe-loading-note { font-size: 11.5px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
@@ -463,7 +600,8 @@ window.__ModuleLoader__.load({
 @keyframes dsh-pe-rise { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes dsh-pe-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .dsh-pe-btn, .dsh-pe-close, .dsh-pe-ghost, .dsh-pe-subtle { transition: none; }
+  .dsh-pe-btn, .dsh-pe-settings-btn, .dsh-pe-close, .dsh-pe-ghost, .dsh-pe-subtle { transition: none; }
+  .dsh-pe-textarea, .dsh-pe-select, .dsh-pe-switch-track, .dsh-pe-switch-track::after { transition: none; }
   .dsh-pe-panel { animation: none; }
   .dsh-pe-icon-busy, .dsh-pe-skeleton-row { animation: none; }
 }
@@ -496,6 +634,41 @@ window.__ModuleLoader__.load({
         case 'incomplete': return 'incomplete'
         case 'empty-result': return 'emptyResult'
         default: return 'failed'
+      }
+    }
+
+    const SETTINGS_KEY = 'dsh-prompt-enhancer:settings'
+    const FORMAT_VALUES = ['auto', 'steps', 'sections', 'concise']
+    const GUIDANCE_MAX_CHARS = 600
+    const DEFAULT_SETTINGS = { guidance: '', format: 'auto', recommend: true }
+
+    function loadSettings() {
+      try {
+        const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SETTINGS_KEY) : null
+        if (!raw) return { ...DEFAULT_SETTINGS }
+        const parsed = JSON.parse(raw)
+        if (parsed === null || typeof parsed !== 'object') return { ...DEFAULT_SETTINGS }
+        return {
+          guidance: typeof parsed.guidance === 'string'
+            ? parsed.guidance.slice(0, GUIDANCE_MAX_CHARS)
+            : '',
+          format: typeof parsed.format === 'string' && FORMAT_VALUES.includes(parsed.format)
+            ? parsed.format
+            : 'auto',
+          recommend: parsed.recommend !== false,
+        }
+      } catch {
+        return { ...DEFAULT_SETTINGS }
+      }
+    }
+
+    function saveSettings(settings) {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+        }
+      } catch {
+        // Settings still work for this session when storage is unavailable.
       }
     }
 
@@ -628,6 +801,19 @@ window.__ModuleLoader__.load({
         h('path', { d: 'm4 4 8 8M12 4l-8 8', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round' }))
     }
 
+    function SlidersIcon() {
+      return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+        h('path', { d: 'M2.5 4.5h5M10.5 4.5h3M2.5 11.5h3M8.5 11.5h5', stroke: 'currentColor', strokeWidth: '1.4', strokeLinecap: 'round' }),
+        h('circle', { cx: '9', cy: '4.5', r: '1.5', stroke: 'currentColor', strokeWidth: '1.3' }),
+        h('circle', { cx: '7', cy: '11.5', r: '1.5', stroke: 'currentColor', strokeWidth: '1.3' }))
+    }
+
+    function UndoIcon() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+        h('path', { d: 'M5.5 3.5 2.8 6.2l2.7 2.7', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round', strokeLinejoin: 'round' }),
+        h('path', { d: 'M3 6.2h6a3.8 3.8 0 0 1 0 7.6H6.4', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round' }))
+    }
+
     function ChevronIcon({ open }) {
       return h('svg', {
         width: 10, height: 10, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': 'true',
@@ -742,6 +928,8 @@ window.__ModuleLoader__.load({
       const [undoState, setUndoState] = useState(null)
       const [guideFor, setGuideFor] = useState(null)
       const [pos, setPos] = useState(null)
+      const [settings, setSettings] = useState(() => loadSettings())
+      const [settingsOpen, setSettingsOpen] = useState(false)
 
       const latest = useRef({ draft, draftRev, phase, occurrenceCount })
       latest.current = { draft, draftRev, phase, occurrenceCount }
@@ -758,6 +946,9 @@ window.__ModuleLoader__.load({
           desc: `dsh-pe-desc-${componentSeq}`,
           panel: `dsh-pe-panel-${componentSeq}`,
           title: `dsh-pe-title-${componentSeq}`,
+          guidance: `dsh-pe-guidance-${componentSeq}`,
+          format: `dsh-pe-format-${componentSeq}`,
+          recommend: `dsh-pe-recommend-${componentSeq}`,
         }
       }
       const ids = idsRef.current
@@ -778,6 +969,10 @@ window.__ModuleLoader__.load({
       const noticeText = (entry) => (entry ? formatText(tr(entry.key), entry.params) : '')
       const showNotice = (key, params, kind) => {
         setNotice({ key, params: params || null, kind: kind || 'notice' })
+      }
+
+      const updateSettings = (patch) => {
+        setSettings((previous) => ({ ...previous, ...patch }))
       }
 
       const focusComposer = () => {
@@ -844,15 +1039,11 @@ window.__ModuleLoader__.load({
         const activeInPanel = isFocusInPanel()
         if (busy) {
           cancelRequest(true)
-          setResult(null)
-          setUndoState(null)
         } else {
           setPanelOpen(false)
           setNotice(null)
           setError(null)
           setGuideFor(null)
-          setResult(null)
-          setUndoState(null)
         }
         if (restoreFocus !== false && activeInPanel) focusTrigger()
       }
@@ -875,7 +1066,10 @@ window.__ModuleLoader__.load({
           showNotice('draftChanged', null, 'warn')
           return false
         }
-        setUndoState({ original, current: newDraft })
+        setUndoState((previous) => ({
+          original: previous && typeof previous.original === 'string' ? previous.original : original,
+          enhanced: newDraft,
+        }))
         showNotice(noticeKey, params, 'success')
         focusComposer()
         return true
@@ -967,12 +1161,13 @@ window.__ModuleLoader__.load({
 
         const snapshot = { ...latest.current }
         const mySeq = ++seqRef.current
+        const requestSettings = settings
         setError(null)
         setNotice(null)
         setResult(null)
-        setUndoState(null)
         setGuideFor(null)
         setBusy(true)
+        setSettingsOpen(false)
         setPanelOpen(true)
         const controller = new AbortController()
         abortRef.current = controller
@@ -980,7 +1175,13 @@ window.__ModuleLoader__.load({
           const response = await fetch(ROUTE, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ sessionId, draft: snapshot.draft }),
+            body: JSON.stringify({
+              sessionId,
+              draft: snapshot.draft,
+              guidance: requestSettings.guidance.trim(),
+              format: requestSettings.format,
+              recommend: requestSettings.recommend,
+            }),
             signal: controller.signal,
           })
           let payload = null
@@ -1003,6 +1204,8 @@ window.__ModuleLoader__.load({
           const recommendations = sanitizeRecommendations(payload?.recommendations)
           const sources = sanitizeSources(payload?.sources)
           const recommendationsUnavailable = payload?.recommendationsUnavailable === true
+          const recommendationsSkipped = payload?.recommendationsSkipped === true
+            || !requestSettings.recommend
           const now = latest.current
           const canAutoApply = now.draft === snapshot.draft
             && now.draftRev === snapshot.draftRev
@@ -1022,18 +1225,21 @@ window.__ModuleLoader__.load({
             recommendations,
             sources,
             recommendationsUnavailable,
+            recommendationsSkipped,
             applied: Boolean(applied),
           })
           setPanelOpen(true)
           if (applied) {
-            setUndoState({ original: snapshot.draft, current: enhanced })
+            setUndoState((previous) => ({
+              original: previous && typeof previous.original === 'string' ? previous.original : snapshot.draft,
+              enhanced,
+            }))
             const active = typeof document !== 'undefined' ? document.activeElement : null
             const panel = panelRef.current
             const canRefocus = active === null || active === undefined || active === document.body
               || active === buttonRef.current || (panel !== null && panel.contains(active))
             if (canRefocus) focusComposer()
           } else {
-            setUndoState(null)
             showNotice('draftChanged', null, 'warn')
           }
         } catch {
@@ -1049,26 +1255,22 @@ window.__ModuleLoader__.load({
       const onUndo = () => {
         if (undoState === null || typeof inputActions?.insertText !== 'function') return
         const now = latest.current
-        if (
-          now.draft !== undoState.current
-          || now.phase !== 'plain'
-          || now.occurrenceCount > 0
-        ) {
-          setUndoState(null)
-          showNotice('undoUnavailable', null, 'warn')
+        if (now.phase !== 'plain') {
+          const lock = draftLockKey({ ...now, draft: '', occurrenceCount: 0 })
+          showNotice(lock.length > 0 ? lock : 'undoUnavailable', null, 'warn')
           return
         }
+        if (now.draft === undoState.original) return
         const restored = inputActions.insertText(undoState.original, {
           start: 0,
-          end: undoState.current.length,
+          end: now.draft.length,
           draftRev: now.draftRev,
         })
-        setUndoState(null)
         if (!restored) {
           showNotice('undoUnavailable', null, 'warn')
           return
         }
-        setResult((previous) => (previous ? { ...previous, applied: restored === previous.text } : previous))
+        setResult((previous) => (previous ? { ...previous, applied: undoState.original === previous.text } : previous))
         showNotice('undone', null, 'success')
         focusComposer()
       }
@@ -1090,7 +1292,10 @@ window.__ModuleLoader__.load({
           showNotice('draftChanged', null, 'warn')
           return
         }
-        setUndoState({ original: now.draft, current: result.text })
+        setUndoState((previous) => ({
+          original: previous && typeof previous.original === 'string' ? previous.original : now.draft,
+          enhanced: result.text,
+        }))
         setResult({ ...result, applied: true })
         setNotice(null)
         focusComposer()
@@ -1104,6 +1309,17 @@ window.__ModuleLoader__.load({
           if (abortRef.current !== null) abortRef.current.abort()
         }
       }, [])
+
+      useEffect(() => {
+        saveSettings(settings)
+      }, [settings])
+
+      useEffect(() => {
+        if (draft.length === 0 && undoState !== null) {
+          setUndoState(null)
+          showNotice('undoExpired', null, 'notice')
+        }
+      }, [draft])
 
       useIsoLayoutEffect(() => {
         if (!panelOpen) {
@@ -1253,16 +1469,18 @@ window.__ModuleLoader__.load({
 
       const renderResult = () => {
         const sources = result.sources
-        const recommendationMeta = [formatText(tr('recSources'), { skills: sources.skills, plugins: sources.plugins })]
-        if (sources.market === 'ok') recommendationMeta.push(tr('recMarketOnline'))
-        else if (sources.market === 'off') recommendationMeta.push(tr('recNoMarket'))
         const recommendations = result.recommendations
         const stillApplied = result.applied && draft === result.text
-        const hasList = recommendations.length > 0 && !result.recommendationsUnavailable
+        const recommendSkipped = result.recommendationsSkipped === true
+        const recommendationMeta = recommendSkipped
+          ? []
+          : [formatText(tr('recSources'), { skills: sources.skills, plugins: sources.plugins })]
+        if (!recommendSkipped && sources.market === 'ok') recommendationMeta.push(tr('recMarketOnline'))
+        else if (!recommendSkipped && sources.market === 'off') recommendationMeta.push(tr('recNoMarket'))
+        const hasList = recommendations.length > 0 && !result.recommendationsUnavailable && !recommendSkipped
         return h(React.Fragment, null,
           h('section', { className: 'dsh-pe-section' },
             h('div', { className: 'dsh-pe-section-head' },
-              h('span', { className: 'dsh-pe-index' }, '01'),
               h('span', { className: 'dsh-pe-section-title' }, tr('resultLabel'))),
             h('div', {
               className: 'dsh-pe-preview',
@@ -1279,30 +1497,90 @@ window.__ModuleLoader__.load({
                 stillApplied
                   ? null
                   : h('button', { type: 'button', className: 'dsh-pe-subtle', onClick: applyEnhanced }, tr('applyDraft')),
-                undoState === null
+                undoState === null || draft === undoState.original
                   ? null
                   : h('button', { type: 'button', className: 'dsh-pe-ghost', onClick: onUndo }, tr('undo'))))),
           h('section', { className: 'dsh-pe-section' },
             h('div', { className: 'dsh-pe-section-head' },
-              h('span', { className: 'dsh-pe-index' }, '02'),
               h('span', { className: 'dsh-pe-section-title' }, tr('recHeading')),
-              h('span', { className: 'dsh-pe-section-meta', title: recommendationMeta.join('') }, recommendationMeta.join(''))),
-            result.recommendationsUnavailable
-              ? h('div', { className: 'dsh-pe-empty' }, tr('recFailed'))
-              : hasList
-                ? h('div', { className: 'dsh-pe-list' },
-                    recommendations.map((item) => h(RecommendationCard, {
-                      key: item.id,
-                      item,
-                      tr,
-                      expanded: guideFor === item.id,
-                      onAction: handleRecAction,
-                    })))
-                : h('div', { className: 'dsh-pe-empty' }, tr('recEmpty')),
+              recommendationMeta.length > 0
+                ? h('span', { className: 'dsh-pe-section-meta', title: recommendationMeta.join('') }, recommendationMeta.join(''))
+                : null),
+            recommendSkipped
+              ? h('div', { className: 'dsh-pe-empty' }, tr('recSkipped'))
+              : result.recommendationsUnavailable
+                ? h('div', { className: 'dsh-pe-empty' }, tr('recFailed'))
+                : hasList
+                  ? h('div', { className: 'dsh-pe-list' },
+                      recommendations.map((item) => h(RecommendationCard, {
+                        key: item.id,
+                        item,
+                        tr,
+                        expanded: guideFor === item.id,
+                        onAction: handleRecAction,
+                      })))
+                  : h('div', { className: 'dsh-pe-empty' }, tr('recEmpty')),
             sources.market === 'failed'
               ? h('div', { className: 'dsh-pe-inline-note' }, tr('marketFailed'))
               : null))
       }
+
+      const renderSettings = () => h('section', { className: 'dsh-pe-section' },
+        h('div', { className: 'dsh-pe-section-head' },
+          h('span', { className: 'dsh-pe-section-title' }, tr('settingsTitle'))),
+        h('div', { className: 'dsh-pe-settings' },
+          h('div', { className: 'dsh-pe-field' },
+            h('div', { className: 'dsh-pe-field-head' },
+              h('label', { className: 'dsh-pe-field-label', htmlFor: ids.guidance }, tr('guidanceLabel')),
+              h('span', { className: 'dsh-pe-field-meta' }, formatText(tr('guidanceCount'), { count: settings.guidance.length }))),
+            h('textarea', {
+              id: ids.guidance,
+              className: 'dsh-pe-textarea',
+              value: settings.guidance,
+              maxLength: GUIDANCE_MAX_CHARS,
+              rows: 3,
+              placeholder: tr('guidancePlaceholder'),
+              onChange: (event) => updateSettings({ guidance: event.target.value.slice(0, GUIDANCE_MAX_CHARS) }),
+            })),
+          h('div', { className: 'dsh-pe-field' },
+            h('div', { className: 'dsh-pe-field-head' },
+              h('label', { className: 'dsh-pe-field-label', htmlFor: ids.format }, tr('formatLabel'))),
+            h('select', {
+              id: ids.format,
+              className: 'dsh-pe-select',
+              value: settings.format,
+              onChange: (event) => updateSettings({
+                format: FORMAT_VALUES.includes(event.target.value) ? event.target.value : 'auto',
+              }),
+            },
+            h('option', { value: 'auto' }, tr('formatAuto')),
+            h('option', { value: 'steps' }, tr('formatSteps')),
+            h('option', { value: 'sections' }, tr('formatSections')),
+            h('option', { value: 'concise' }, tr('formatConcise')))),
+          h('div', { className: 'dsh-pe-field' },
+            h('div', { className: 'dsh-pe-switch-row' },
+              h('div', { className: 'dsh-pe-switch-text' },
+                h('label', { className: 'dsh-pe-field-label', htmlFor: ids.recommend }, tr('recommendLabel')),
+                h('span', { className: 'dsh-pe-switch-hint' }, tr('recommendHint'))),
+              h('label', { className: 'dsh-pe-switch' },
+                h('input', {
+                  id: ids.recommend,
+                  type: 'checkbox',
+                  checked: settings.recommend,
+                  onChange: (event) => updateSettings({ recommend: event.target.checked }),
+                }),
+                h('span', { className: 'dsh-pe-switch-track', 'aria-hidden': 'true' }))))),
+        h('div', { className: 'dsh-pe-inline-note' }, tr('settingsHint')))
+
+      const renderIdle = () => h('section', { className: 'dsh-pe-section' },
+        h('div', { className: 'dsh-pe-idle-actions' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-pe-btn',
+            disabled: reasonKey.length > 0,
+            title: reason.length > 0 ? reason : undefined,
+            onClick,
+          }, tr('startEnhance'))))
 
       const panel = h('div', {
         className: 'dsh-pe-panel',
@@ -1321,13 +1599,22 @@ window.__ModuleLoader__.load({
           h('h2', { className: 'dsh-pe-title', id: ids.title }, tr('panelTitle'))),
         h('button', {
           type: 'button',
+          className: 'dsh-pe-close' + (settingsOpen ? ' is-active' : ''),
+          'aria-label': tr('settingsAria'),
+          'aria-pressed': settingsOpen ? 'true' : 'false',
+          title: tr('settingsTitle'),
+          onClick: () => setSettingsOpen((open) => !open),
+        }, h(SlidersIcon)),
+        h('button', {
+          type: 'button',
           className: 'dsh-pe-close',
           'aria-label': tr('closeAria'),
           onClick: () => closePanel(true),
         }, h(CloseIcon))),
       h('div', { className: 'dsh-pe-body' },
         renderNotice(),
-        busy ? renderLoading() : error ? renderError() : result ? renderResult() : null))
+        settingsOpen ? renderSettings() : null,
+        busy ? renderLoading() : error ? renderError() : result ? renderResult() : renderIdle()))
 
       const portal = panelOpen ? panel : null
 
@@ -1351,6 +1638,28 @@ window.__ModuleLoader__.load({
           },
           h(Sparkle, { busy }),
           h('span', null, label)),
+          h('button', {
+            type: 'button',
+            className: 'dsh-pe-settings-btn',
+            'aria-label': tr('settingsAria'),
+            'aria-expanded': panelOpen && settingsOpen ? 'true' : 'false',
+            title: tr('settingsTitle'),
+            disabled: busy || undefined,
+            onClick: () => {
+              const next = !(panelOpen && settingsOpen)
+              setSettingsOpen(next)
+              if (next) setPanelOpen(true)
+            },
+            onMouseDown: (event) => event.preventDefault(),
+          }, h(SlidersIcon)),
+          undoState !== null && !busy && !panelOpen && draft !== undoState.original
+            ? h('button', {
+                type: 'button',
+                className: 'dsh-pe-undo',
+                onClick: onUndo,
+                onMouseDown: (event) => event.preventDefault(),
+              }, h(UndoIcon), h('span', null, tr('undo')))
+            : null,
           h('span', { id: ids.desc, className: 'dsh-pe-sr' }, hint),
           h('span', {
             className: 'dsh-pe-sr',

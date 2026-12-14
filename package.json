@@ -1,7 +1,7 @@
 {
   "name": "dsh-prompt-workbench",
-  "version": "0.2.0",
-  "description": "Adds a Prompt workbench inside the message composer. One click rewrites the draft with the session's selected model and recommends matching skills, installed/official plugins, and plugin-market entries with install guidance, or drafts a request to create a new skill or plugin. Nothing is sent or installed automatically.",
+  "version": "0.3.0",
+  "description": "Adds a Prompt workbench inside the message composer. One click rewrites the draft with the session's selected model and recommends matching skills, installed/official plugins, and plugin-market entries with install guidance, or drafts a request to create a new skill or plugin. Settings add rewrite guidance, a format choice, and a skill/plugin lookup switch; a persistent Restore original action recovers the draft from before enhancement. Nothing is sent or installed automatically.",
   "type": "module",
   "license": "MIT",
   "author": "wanlte",
