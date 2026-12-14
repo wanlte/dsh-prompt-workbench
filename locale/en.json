@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Prompt Enhancer",
-    "description": "Adds an Enhance button to the message composer. One click opens a Prompt workbench that rewrites the draft with the session's selected model and recommends matching skills, installed/official plugins, and plugin-market entries with install guidance; if nothing fits, it can draft a request to create a new skill or plugin. The rewrite is written back without sending, and nothing is installed automatically.",
+    "description": "Adds an Enhance button to the message composer toolbar, beside the send action. Clicking it opens a Prompt workbench that rewrites the current draft with the session's selected model and recommends up to three matching skills, installed or official plugins, and plugin-market entries with install guidance; when nothing fits it drafts a request to create a new skill or plugin. The rewrite is written back into the composer as one undoable edit, and nothing is sent or installed automatically. Drafts containing @ reference chips, quote blocks, slash commands, or more than 12,000 characters are skipped and the panel explains why. The draft and a compact catalog of skill and plugin names and descriptions are sent to the selected model's provider, and those requests are not recorded as session turns. Only the zh and en locales are bundled.",
     "detail": "docs/DETAIL.md"
   }
 }
