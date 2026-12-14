@@ -1,0 +1,6 @@
+url: https://github.com/wanlte/dsh-prompt-workbench
+name: wanlte/dsh-prompt-workbench
+category: ui
+description:
+  en: One-click prompt rewrite and a workbench in the DSH composer that recommends matching skills, plugins, and market items with install guidance.
+  zh: 在 DSH 消息输入框内一键改写提示词，并推荐匹配的现成技能、插件与市场条目，附安装指引。

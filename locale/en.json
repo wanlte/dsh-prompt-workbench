@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Prompt Enhancer",
+    "description": "Adds an Enhance button to the message composer. One click opens a Prompt workbench that rewrites the draft with the session's selected model and recommends matching skills, installed/official plugins, and plugin-market entries with install guidance; if nothing fits, it can draft a request to create a new skill or plugin. The rewrite is written back without sending, and nothing is installed automatically.",
+    "detail": "docs/DETAIL.md"
+  }
+}
