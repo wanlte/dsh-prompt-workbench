@@ -36,7 +36,7 @@ npm login
 npm whoami
 ```
 
-再发布（当前版本 `0.2.0`，scoped 不需要，因为这是 unscoped 包）：
+再发布（当前版本 `0.3.0`，scoped 不需要，因为这是 unscoped 包）：
 
 ```powershell
 npm publish --access public
