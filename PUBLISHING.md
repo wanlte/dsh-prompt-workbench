@@ -10,9 +10,10 @@
 - [x] `screenshots.json` 指向 `docs/preview.png`（市场要求位图，SVG 不收）。
 - [x] 市场卡片图标 `assets/icon-180.png`，并在条目里用 `icon:` 指向 GitHub 托管的 raw 地址。
 - [x] 提交市场目录用的 YAML：`publish/awesome-dsh-plugin/data/plugins/wanlte__dsh-prompt-workbench.yml`。
-- [ ] GitHub 仓库 `https://github.com/wanlte/dsh-prompt-workbench` 已创建并推送。
-- [ ] npm 登录后已 `npm publish --access public`。
-- [ ] 已向 awesome-dsh-plugin 提交 PR（仓库需创建满 1 天）。
+- [x] GitHub 仓库 `https://github.com/wanlte/dsh-prompt-workbench` 已创建并推送。
+- [x] 仓库已添加 `dsh-plugin` topic，并填写 description 与 homepage。
+- [ ] npm 登录后已 `npm publish --access public`（当前 `.npmrc` 里的 token 已失效，需重新 `npm login`）。
+- [ ] 已向 awesome-dsh-plugin 提交 PR（仓库需创建满 1 天；本仓库创建于 2026-12-14 21:10，2026-12-15 21:10 后可提交）。
 
 ## 1. 创建 GitHub 仓库并推送
 
