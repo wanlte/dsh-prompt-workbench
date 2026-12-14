@@ -5,13 +5,14 @@
 ## 发布前检查
 
 - [x] `package.json`：`name`、`version`、`description`、`license`、`author`、`repository`、`homepage`、`bugs`、`keywords`、`engines`。
-- [x] `files` 包含宿主/客户端入口、补丁、locale、docs、icon、README、LICENSE、`screenshots.json`。
+- [x] `files` 包含宿主/客户端入口、补丁、locale、docs、assets、icon、README、LICENSE、`screenshots.json`。
 - [x] MIT `LICENSE`。
-- [x] `screenshots.json` 指向 `docs/preview.zh.svg` 和 `docs/preview.svg`。
-- [x] 提交市场目录用的 YAML 模板：`publish/awesome-dsh-plugin/data/plugins/wanlte__dsh-prompt-workbench.yml`。
+- [x] `screenshots.json` 指向 `docs/preview.png`（市场要求位图，SVG 不收）。
+- [x] 市场卡片图标 `assets/icon-180.png`，并在条目里用 `icon:` 指向 GitHub 托管的 raw 地址。
+- [x] 提交市场目录用的 YAML：`publish/awesome-dsh-plugin/data/plugins/wanlte__dsh-prompt-workbench.yml`。
 - [ ] GitHub 仓库 `https://github.com/wanlte/dsh-prompt-workbench` 已创建并推送。
 - [ ] npm 登录后已 `npm publish --access public`。
-- [ ] 已向 awesome-dsh-plugin 提交 PR。
+- [ ] 已向 awesome-dsh-plugin 提交 PR（仓库需创建满 1 天）。
 
 ## 1. 创建 GitHub 仓库并推送
 

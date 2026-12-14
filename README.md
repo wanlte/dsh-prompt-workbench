@@ -66,7 +66,8 @@ dsh-prompt-workbench/
 ├─ package.json        包清单（dsh.bundle / dsh.client）
 ├─ locale/en.json      插件管理器元数据（英文）
 ├─ locale/zh.json      插件管理器元数据（中文）
-├─ icon.svg            插件图标
+├─ icon.svg            插件图标（DSH 插件管理器使用）
+├─ assets/icon-180.png 市场卡片图标（插件市场要求位图）
 ├─ LICENSE             MIT 许可证
 ├─ screenshots.json    插件市场截图清单
 ├─ publish/            awesome-dsh-plugin 收录条目模板
