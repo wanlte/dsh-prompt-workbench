@@ -214,12 +214,13 @@ window.__ModuleLoader__.load({
     const CSS = `
 .dsh-pe-root { position: relative; display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .dsh-pe-settings-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  height: 30px; width: 30px; padding: 0; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 30px; padding: 0 10px; flex: none;
   border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 999px;
   background: transparent; color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 550; line-height: 20px;
+  white-space: nowrap; cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 .dsh-pe-settings-btn:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
@@ -1539,7 +1540,7 @@ window.__ModuleLoader__.load({
             disabled: state.busy || undefined,
             onClick: toggleSettings,
             onMouseDown: (event) => event.preventDefault(),
-          }, h(SlidersIcon)),
+          }, h(SlidersIcon), h('span', null, tr('settings'))),
           undoVisible
             ? h('button', {
                 type: 'button',
@@ -1818,6 +1819,12 @@ window.__ModuleLoader__.load({
             onClick: () => undoEnhance(store),
           }, h(UndoIcon), h('span', null, tr('undo'))))
         }
+        barActions.push(h('button', {
+          key: 'settings',
+          type: 'button',
+          className: 'dsh-pe-bar-btn',
+          onClick: () => store.set({ panelOpen: true, settingsOpen: true }),
+        }, h(SlidersIcon), h('span', null, tr('settings'))))
         if (state.notice) {
           barActions.push(h('button', {
             key: 'dismiss',
