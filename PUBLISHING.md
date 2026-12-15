@@ -12,7 +12,7 @@
 - [x] 提交市场目录用的 YAML：`publish/awesome-dsh-plugin/data/plugins/wanlte__dsh-prompt-workbench.yml`。
 - [x] GitHub 仓库 `https://github.com/wanlte/dsh-prompt-workbench` 已创建并推送。
 - [x] 仓库已添加 `dsh-plugin` topic，并填写 description 与 homepage。
-- [ ] npm 登录后已 `npm publish --access public`（当前 `.npmrc` 里的 token 已失效，需重新 `npm login`）。
+- [x] npm 登录后已 `npm publish --access public`（2026-12-15 17:00 发布 `0.3.1`；`dist-tags.latest = 0.3.1`，`npm pack dsh-prompt-workbench@0.3.1` 可下载，shasum 与本地打包一致）。
 - [ ] 已向 awesome-dsh-plugin 提交 PR（仓库需创建满 1 天；本仓库创建于 2026-12-14 21:10，2026-12-15 21:10 后可提交）。
 
 ## 1. 创建 GitHub 仓库并推送
@@ -36,7 +36,7 @@ npm login
 npm whoami
 ```
 
-再发布（当前版本 `0.3.0`，scoped 不需要，因为这是 unscoped 包）：
+再发布（当前版本 `0.3.1`，unscoped 包，所以 `--access public` 其实可省，写上更保险）：
 
 ```powershell
 npm publish --access public

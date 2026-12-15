@@ -26,7 +26,8 @@
 
 ## 安装
 
-- **从 npm 安装（发布后）**：在 DSH 的「插件 → 添加插件」里输入 `dsh-prompt-workbench` 安装；命令行（`dsh web`）可运行 `dsh plugin --profile web add dsh-prompt-workbench`（DSH Desktop 请在插件页安装，不要使用 `--profile web`）。
+- **从 npm 安装**（已发布 `0.3.1`）：在 DSH 的「插件 → 添加插件」里输入 `dsh-prompt-workbench` 安装；命令行（`dsh web`）可运行 `dsh plugin --profile web add dsh-prompt-workbench`（DSH Desktop 请在插件页安装，不要使用 `--profile web`）。
+  - ⚠️ **发布不足 24 小时的新版本装不到**：pnpm 会静默落到「发布满 24 小时」的最新版。想立刻试新版就写死版本号，例如 `dsh plugin add dsh-prompt-workbench@0.3.1`。
 - **本地开发**：在「插件 → 添加插件」里选择本目录，或用插件管理器安装本地目录。
 
 包信息：
