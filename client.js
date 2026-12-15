@@ -31,6 +31,8 @@ window.__ModuleLoader__.load({
       hint: '用当前模型改写提示词，并推荐可用的技能与插件；只写回输入框，不会发送',
       close: '关闭',
       closeAria: '关闭提示词工作台',
+      done: '完成',
+      doneAria: '结束本次增强并收起上方提示条',
       panelTitle: '提示词工作台',
       panelKicker: 'PROMPT STUDIO',
       settings: '设置',
@@ -127,6 +129,8 @@ window.__ModuleLoader__.load({
       hint: 'Rewrite the prompt with the current model and suggest useful skills or plugins; only writes to the draft, never sends',
       close: 'Close',
       closeAria: 'Close prompt workbench',
+      done: 'Done',
+      doneAria: 'Finish this enhancement and hide the status bar',
       panelTitle: 'Prompt workbench',
       panelKicker: 'PROMPT STUDIO',
       settings: 'Settings',
@@ -314,6 +318,9 @@ window.__ModuleLoader__.load({
 .dsh-pe-bar-btn:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
   outline-offset: 2px;
+}
+.dsh-pe-bar-done {
+  border-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 34%, var(--dsw-alias-border-l1));
 }
 .dsh-pe-panel {
   position: relative; box-sizing: border-box;
@@ -865,6 +872,11 @@ window.__ModuleLoader__.load({
         h('path', { d: 'M3 6.2h6a3.8 3.8 0 0 1 0 7.6H6.4', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round' }))
     }
 
+    function CheckIcon() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+        h('path', { d: 'm3.2 8.6 3 3 6.6-7', stroke: 'currentColor', strokeWidth: '1.8', strokeLinecap: 'round', strokeLinejoin: 'round' }))
+    }
+
     function ChevronIcon({ open }) {
       return h('svg', {
         width: 10, height: 10, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': 'true',
@@ -1137,6 +1149,31 @@ window.__ModuleLoader__.load({
         && runtime.dockRoot !== null && runtime.dockRoot.contains(active)
       store.set({ panelOpen: false, settingsOpen: false, notice: null, error: null, guideFor: null })
       if (restoreFocus !== false && activeInDock && runtime.root !== null) {
+        const button = runtime.root.querySelector('.dsh-pe-btn')
+        if (button && typeof button.focus === 'function') {
+          try {
+            button.focus({ preventScroll: true })
+          } catch {
+            button.focus()
+          }
+        }
+      }
+    }
+
+    function finishEnhance(store) {
+      const runtime = store.runtime
+      const active = typeof document !== 'undefined' ? document.activeElement : null
+      const activeInDock = active !== null && active !== undefined
+        && runtime.dockRoot !== null && runtime.dockRoot.contains(active)
+      store.set({
+        panelOpen: false,
+        settingsOpen: false,
+        notice: null,
+        error: null,
+        result: null,
+        guideFor: null,
+      })
+      if (activeInDock && runtime.root !== null) {
         const button = runtime.root.querySelector('.dsh-pe-btn')
         if (button && typeof button.focus === 'function') {
           try {
@@ -1476,7 +1513,14 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (draft.length === 0 && store.state.undoState !== null) {
-          store.set({ undoState: null, notice: createNotice('undoExpired', null, 'notice') })
+          const current = store.state
+          const visible = current.panelOpen || current.busy || current.error !== null
+            || current.notice !== null || current.result !== null
+          if (visible && current.notice === null) {
+            store.set({ undoState: null, notice: createNotice('undoExpired', null, 'notice') })
+          } else {
+            store.set({ undoState: null })
+          }
         }
       }, [draft, store])
 
@@ -1595,6 +1639,12 @@ window.__ModuleLoader__.load({
         document.addEventListener('keydown', onKeyDown, true)
         return () => document.removeEventListener('keydown', onKeyDown, true)
       }, [state.panelOpen, store])
+
+      useEffect(() => {
+        if (state.busy) return
+        if (phase !== 'submitting' && phase !== 'sending') return
+        finishEnhance(store)
+      }, [phase, state.busy, store])
 
       const renderNotice = () => state.notice
         ? h('div', {
@@ -1825,15 +1875,14 @@ window.__ModuleLoader__.load({
           className: 'dsh-pe-bar-btn',
           onClick: () => store.set({ panelOpen: true, settingsOpen: true }),
         }, h(SlidersIcon), h('span', null, tr('settings'))))
-        if (state.notice) {
-          barActions.push(h('button', {
-            key: 'dismiss',
-            type: 'button',
-            className: 'dsh-pe-bar-btn',
-            'aria-label': tr('closeAria'),
-            onClick: () => store.set({ notice: null }),
-          }, h(CloseIcon)))
-        }
+        barActions.push(h('button', {
+          key: 'done',
+          type: 'button',
+          className: 'dsh-pe-bar-btn dsh-pe-bar-done',
+          'aria-label': tr('doneAria'),
+          title: tr('doneAria'),
+          onClick: () => finishEnhance(store),
+        }, h(CheckIcon), h('span', null, tr('done'))))
       }
 
       const renderBar = () => h('div', { className: 'dsh-pe-bar' + barTone },
